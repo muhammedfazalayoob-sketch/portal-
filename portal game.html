@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Score &amp; Username History Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border-soft: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --indigo-600: #4f46e5;
+      --indigo-700: #4338ca;
+      --indigo-50: #eef2ff;
+      --indigo-100: #e0e7ff;
+      --emerald-600: #059669;
+      --emerald-50: #ecfdf5;
+      --amber-600: #d97706;
+      --amber-50: #fffbeb;
+      --rose-600: #e11d48;
+      --rose-700: #be123c;
+      --rose-50: #fff1f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.07);
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.14);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================================================
+       ENTRY SCREEN (SHOWN ONLY WHEN NOT LOGGED IN / SIGNED UP)
+    ========================================================= */
+    .gate-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(145deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
+    }
+
+    .gate-overlay.active {
+      display: flex;
+    }
+
+    .gate-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-radius: var(--radius-lg);
+      padding: 32px 28px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border-soft);
+    }
+
+    .gate-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: var(--radius-full);
+      background: var(--indigo-50);
+      color: var(--indigo-700);
+      border: 1px solid var(--indigo-100);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 14px;
+    }
+
+    .auth-error {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--rose-50);
+      border: 1px solid #fecdd3;
+      color: var(--rose-700);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .auth-error.visible {
+      display: block;
+    }
+
+    .gate-title {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .gate-subtitle {
+      margin: 0 0 22px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .input-control {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-control:focus {
+      border-color: var(--indigo-600);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 11px 18px;
+      background: var(--indigo-600);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--indigo-700);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn-indigo-soft {
+      background: var(--indigo-50);
+      color: var(--indigo-700);
+      border-color: var(--indigo-100);
+    }
+
+    .btn-indigo-soft:hover {
+      background: var(--indigo-100);
+    }
+
+    .btn-danger-soft {
+      background: var(--rose-50);
+      color: var(--rose-700);
+      border-color: #fecdd3;
+    }
+
+    .btn-danger-soft:hover {
+      background: #ffe4e6;
+    }
+
+    .btn-danger {
+      background: var(--rose-600);
+      color: #ffffff;
+    }
+
+    .btn-danger:hover {
+      background: var(--rose-700);
+    }
+
+    .gate-footer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================
+       PORTAL HEADER & LIVE COUNTDOWN BAR
+    ========================================================= */
+    #portal-shell {
+      display: none;
+      min-height: 100vh;
+      flex-direction: column;
+    }
+
+    #portal-shell.unlocked {
+      display: flex;
+    }
+
+    .portal-header {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--indigo-600), #3730a3);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.03em;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .brand-caption {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .session-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .session-user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .session-user-pill strong {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .link-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      background: var(--indigo-50);
+      color: var(--indigo-700);
+      border: 1px solid var(--indigo-100);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .connected-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .connected-bar-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 220px;
+    }
+
+    .connected-bar-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .connected-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-full);
+      background: var(--emerald-600);
+      display: inline-block;
+    }
+
+    .connected-bar-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .connected-bar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .game-url-input {
+      flex: 1;
+      min-width: 220px;
+      max-width: 360px;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .btn-compact {
+      padding: 7px 12px;
+      font-size: 12px;
+    }
+
+    /* =========================================================
+       MAIN DASHBOARD CONTAINER
+    ========================================================= */
+    .portal-main {
+      flex: 1;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .feedback-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: var(--indigo-50);
+      border: 1px solid var(--indigo-100);
+      color: var(--indigo-700);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .feedback-banner.visible {
+      display: flex;
+    }
+
+    /* Summary Metric Cards */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .metric-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .metric-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      margin-top: 8px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .metric-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Two-column Workspace Layout for Logging + Toolbar/Table */
+    .workspace-split {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .panel-desc {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .panel-body {
+      padding: 18px 20px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    /* Filter, Sort & Action Toolbar */
+    .toolbar-row {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border-soft);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .filter-group .input-control {
+      max-width: 260px;
+      background: var(--bg-surface);
+    }
+
+    .filter-group select.input-control {
+      max-width: 220px;
+    }
+
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* History Table */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    table.history-table thead th {
+      text-align: left;
+      padding: 11px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-soft);
+      white-space: nowrap;
+    }
+
+    table.history-table tbody td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-soft);
+      color: var(--text-primary);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    table.history-table tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    table.history-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .user-cell {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .score-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: var(--radius-full);
+      background: var(--indigo-50);
+      color: var(--indigo-700);
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .char-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .empty-state {
+      padding: 44px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* =========================================================
+       CONFIRMATION MODAL (IN-APP, NO BROWSER ALERT/CONFIRM)
+    ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .modal-text {
+      margin: 0 0 20px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================
+       1. USERNAME ENTRY SCREEN (ONLY WHEN NOT LOGGED IN / SIGNED UP)
+  ========================================================= -->
+  <section id="session-gate" class="gate-overlay" aria-labelledby="gate-heading">
+    <div class="gate-card">
+      <div class="gate-badge">Connected Score Portal &bull; Entry</div>
+      <h1 id="gate-heading" class="gate-title">Score &amp; Username Portal</h1>
+      <p id="gate-subtitle" class="gate-subtitle">
+        Enter a username to register and open your connected game score history portal.
+      </p>
+
+      <div id="auth-error-box" class="auth-error" role="alert"></div>
+
+      <form id="gate-auth-form" autocomplete="off">
+        <div class="field-group">
+          <label for="gate-username" class="field-label">Username</label>
+          <input
+            id="gate-username"
+            type="text"
+            class="input-control"
+            maxlength="32"
+            placeholder="Enter your username"
+            required
+          />
+        </div>
+
+        <button type="submit" id="start-now-btn" class="btn btn-primary">Start Now</button>
+      </form>
+
+      <div class="gate-footer">
+        <span>External Game Bridge: Ready</span>
+        <span class="mono">postMessage &bull; URL &bull; Storage</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       2. STANDALONE SCORE & USERNAME HISTORY PORTAL
+  ========================================================= -->
+  <div id="portal-shell">
+    <header class="portal-header">
+      <div class="header-inner">
+        <div class="brand-block">
+          <div class="brand-mark" aria-hidden="true">SH</div>
+          <div>
+            <h1 class="brand-title">Score &amp; Username History Portal</h1>
+            <p class="brand-caption">Connected hub for username accounts and external game scores</p>
+          </div>
+        </div>
+
+        <div class="session-controls">
+          <div class="session-user-pill">
+            <span>Active User:</span>
+            <strong id="header-username">—</strong>
+          </div>
+          <div id="header-link-badge" class="link-status-pill" title="External game connection status">
+            <span>Bridge:</span>
+            <span id="header-bridge-status">Listening</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="portal-main">
+      <div id="portal-feedback" class="feedback-banner" role="status" aria-live="polite">
+        <span id="portal-feedback-text"></span>
+        <button type="button" id="dismiss-feedback-btn" class="btn btn-indigo-soft btn-compact">Dismiss</button>
+      </div>
+
+      <!-- Connected Game Link / Bridge Bar (External Game, Not Embedded) -->
+      <section class="connected-bar" aria-label="Connected game link and status">
+        <div class="connected-bar-info">
+          <div class="connected-bar-title">
+            <span class="connected-dot" aria-hidden="true"></span>
+            <span>Connected Game Link &amp; Status</span>
+          </div>
+          <div id="bridge-detail-text" class="connected-bar-sub">
+            Standalone portal &bull; Receives scores via postMessage, ?user=&amp;score=&amp;coins=, or localStorage sync
+          </div>
+        </div>
+
+        <div class="connected-bar-controls">
+          <label for="external-game-url" class="field-label" style="margin:0;white-space:nowrap;">Game URL:</label>
+          <input
+            id="external-game-url"
+            type="url"
+            class="input-control game-url-input mono"
+            placeholder="https://example.com/subway-runner"
+          />
+          <button type="button" id="save-game-url-btn" class="btn btn-secondary btn-compact">Save Link</button>
+          <button type="button" id="launch-game-btn" class="btn btn-indigo-soft btn-compact">Open Game</button>
+        </div>
+      </section>
+
+      <!-- Summary Metrics -->
+      <section class="metrics-grid" aria-label="Summary metrics">
+        <div class="metric-card">
+          <div class="metric-label">Total Runs</div>
+          <div id="metric-total-runs" class="metric-value mono">0</div>
+          <div class="metric-sub">All recorded entries</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Best Score</div>
+          <div id="metric-high-score" class="metric-value mono">0</div>
+          <div id="metric-high-holder" class="metric-sub">Leader: —</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Total Coins</div>
+          <div id="metric-total-coins" class="metric-value mono">0</div>
+          <div class="metric-sub">Cumulative across runs</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Average Score</div>
+          <div id="metric-avg-score" class="metric-value mono">0</div>
+          <div id="metric-unique-users" class="metric-sub">0 unique usernames</div>
+        </div>
+      </section>
+
+      <!-- Manual / Test Score Logging + History Table -->
+      <section class="workspace-split">
+        <!-- Left Card: Log Score / Sync LocalStorage -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Record or Sync Score</h2>
+              <p class="panel-desc">Test or manually sync a connected run into history</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <form id="manual-score-form" autocomplete="off">
+              <div class="field-group">
+                <label for="entry-username" class="field-label">Username</label>
+                <input
+                  id="entry-username"
+                  type="text"
+                  class="input-control"
+                  maxlength="32"
+                  placeholder="Username"
+                  required
+                />
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-group">
+                  <label for="entry-score" class="field-label">Score</label>
+                  <input
+                    id="entry-score"
+                    type="number"
+                    class="input-control mono"
+                    min="0"
+                    max="99999999"
+                    value="1250"
+                    required
+                  />
+                </div>
+                <div class="field-group">
+                  <label for="entry-coins" class="field-label">Coins</label>
+                  <input
+                    id="entry-coins"
+                    type="number"
+                    class="input-control mono"
+                    min="0"
+                    max="9999999"
+                    value="48"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="entry-character" class="field-label">Character / Source Tag</label>
+                <select id="entry-character" class="input-control">
+                  <option value="Jake">Jake</option>
+                  <option value="Fresh">Fresh</option>
+                  <option value="Tricky">Tricky</option>
+                  <option value="Spike">Spike</option>
+                  <option value="External Game">External Game</option>
+                </select>
+              </div>
+
+              <div class="form-actions-stack">
+                <button type="submit" class="btn btn-primary">Record Run Score</button>
+                <button type="button" id="log-sample-test-btn" class="btn btn-indigo-soft">
+                  Generate Test Run
+                </button>
+                <button type="button" id="sync-storage-btn" class="btn btn-secondary">
+                  Sync from localStorage
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right Card: Search, Sort & Username/Score History Table -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Username &amp; Score History</h2>
+              <p class="panel-desc">Filter by username, sort by score, coins, or date, and inspect run records</p>
+            </div>
+          </div>
+
+          <div class="toolbar-row">
+            <div class="filter-group">
+              <input
+                id="search-username-input"
+                type="search"
+                class="input-control"
+                placeholder="Filter by username or character..."
+                aria-label="Filter by username or character"
+              />
+              <select id="sort-history-select" class="input-control" aria-label="Sort history records">
+                <option value="recent_desc">Sort: Date (Newest First)</option>
+                <option value="recent_asc">Sort: Date (Oldest First)</option>
+                <option value="score_desc">Sort: Score (High to Low)</option>
+                <option value="score_asc">Sort: Score (Low to High)</option>
+                <option value="coins_desc">Sort: Coins (High to Low)</option>
+                <option value="username_asc">Sort: Username (A–Z)</option>
+              </select>
+            </div>
+
+            <div class="action-group">
+              <button type="button" id="open-clear-modal-btn" class="btn btn-danger-soft btn-compact">
+                Clear History
+              </button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Username</th>
+                  <th scope="col">Score</th>
+                  <th scope="col">Coins</th>
+                  <th scope="col">Character</th>
+                  <th scope="col">Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+            <div id="history-empty" class="empty-state" style="display: none;">
+              No history entries match your current filter. Record a run, pass URL query params, or sync from localStorage.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       4. CLEAR HISTORY CONFIRMATION MODAL
+  ========================================================= -->
+  <div id="clear-confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
+    <div class="modal-box">
+      <h3 id="clear-modal-title" class="modal-title">Clear All History?</h3>
+      <p class="modal-text">
+        This will permanently remove all saved username and score history records from localStorage. This action cannot be undone.
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="cancel-clear-btn" class="btn btn-secondary btn-compact">Cancel</button>
+        <button type="button" id="confirm-clear-btn" class="btn btn-danger btn-compact">Confirm Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         STORAGE KEYS & ACCOUNT / BRIDGE STATE
+      ========================================================= */
+      const ACCOUNTS_KEY = 'history_portal_accounts_v1';
+      const ACTIVE_USER_KEY = 'history_portal_active_user_v1';
+      const HISTORY_KEY = 'history_portal_records_v1';
+      const GAME_URL_KEY = 'history_portal_game_url_v1';
+      const LEGACY_HISTORY_KEY = 'sr3d_run_history_v1';
+
+      let activeUsername = null;
+      let pendingUrlScorePayload = null;
+
+      /* =========================================================
+         DOM REFERENCES
+      ========================================================= */
+      const gateEl = document.getElementById('session-gate');
+      const portalShellEl = document.getElementById('portal-shell');
+
+      const authErrorBoxEl = document.getElementById('auth-error-box');
+      const gateAuthFormEl = document.getElementById('gate-auth-form');
+      const gateUsernameInput = document.getElementById('gate-username');
+
+      const headerUsernameEl = document.getElementById('header-username');
+      const headerBridgeStatusEl = document.getElementById('header-bridge-status');
+
+      const externalGameUrlInput = document.getElementById('external-game-url');
+      const saveGameUrlBtn = document.getElementById('save-game-url-btn');
+      const launchGameBtn = document.getElementById('launch-game-btn');
+      const bridgeDetailTextEl = document.getElementById('bridge-detail-text');
+
+      const feedbackBannerEl = document.getElementById('portal-feedback');
+      const feedbackTextEl = document.getElementById('portal-feedback-text');
+      const dismissFeedbackBtn = document.getElementById('dismiss-feedback-btn');
+
+      const metricTotalRunsEl = document.getElementById('metric-total-runs');
+      const metricHighScoreEl = document.getElementById('metric-high-score');
+      const metricHighHolderEl = document.getElementById('metric-high-holder');
+      const metricTotalCoinsEl = document.getElementById('metric-total-coins');
+      const metricAvgScoreEl = document.getElementById('metric-avg-score');
+      const metricUniqueUsersEl = document.getElementById('metric-unique-users');
+
+      const manualFormEl = document.getElementById('manual-score-form');
+      const entryUsernameInput = document.getElementById('entry-username');
+      const entryScoreInput = document.getElementById('entry-score');
+      const entryCoinsInput = document.getElementById('entry-coins');
+      const entryCharacterSelect = document.getElementById('entry-character');
+      const logSampleTestBtn = document.getElementById('log-sample-test-btn');
+      const syncStorageBtn = document.getElementById('sync-storage-btn');
+
+      const searchInputEl = document.getElementById('search-username-input');
+      const sortSelectEl = document.getElementById('sort-history-select');
+      const openClearModalBtn = document.getElementById('open-clear-modal-btn');
+
+      const historyTbodyEl = document.getElementById('history-tbody');
+      const historyEmptyEl = document.getElementById('history-empty');
+
+      const clearModalEl = document.getElementById('clear-confirm-modal');
+      const cancelClearBtn = document.getElementById('cancel-clear-btn');
+      const confirmClearBtn = document.getElementById('confirm-clear-btn');
+
+      /* =========================================================
+         FEEDBACK & AUTH ERROR HELPERS
+      ========================================================= */
+      function showFeedback(message) {
+        feedbackTextEl.textContent = message;
+        feedbackBannerEl.classList.add('visible');
+      }
+
+      function hideFeedback() {
+        feedbackBannerEl.classList.remove('visible');
+      }
+
+      function showAuthError(message) {
+        authErrorBoxEl.textContent = message;
+        authErrorBoxEl.classList.add('visible');
+      }
+
+      function clearAuthError() {
+        authErrorBoxEl.textContent = '';
+        authErrorBoxEl.classList.remove('visible');
+      }
+
+      /* =========================================================
+         ACCOUNT LOGIN / SIGN UP STORAGE ("START NOW")
+      ========================================================= */
+      function readAccounts() {
+        try {
+          const raw = localStorage.getItem(ACCOUNTS_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (err) {
+          return {};
+        }
+      }
+
+      function writeAccounts(accountsObj) {
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accountsObj));
+      }
+
+      function readActiveUser() {
+        try {
+          const val = localStorage.getItem(ACTIVE_USER_KEY);
+          return val && val.trim() ? val.trim() : null;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function writeActiveUser(username) {
+        if (username) {
+          localStorage.setItem(ACTIVE_USER_KEY, username);
+        } else {
+          localStorage.removeItem(ACTIVE_USER_KEY);
+        }
+      }
+
+      function completeAuthentication(username) {
+        const cleanUser = String(username || '').trim();
+        if (!cleanUser) return;
+
+        const accounts = readAccounts();
+        const lookupKey = cleanUser.toLowerCase();
+        if (!accounts[lookupKey]) {
+          accounts[lookupKey] = {
+            username: cleanUser,
+            createdAt: Date.now()
+          };
+          writeAccounts(accounts);
+        }
+
+        activeUsername = accounts[lookupKey].username || cleanUser;
+        writeActiveUser(activeUsername);
+
+        gateEl.classList.remove('active');
+        portalShellEl.classList.add('unlocked');
+
+        headerUsernameEl.textContent = activeUsername;
+        entryUsernameInput.value = activeUsername;
+        loadSavedGameUrl();
+
+        if (pendingUrlScorePayload) {
+          const payload = pendingUrlScorePayload;
+          pendingUrlScorePayload = null;
+          addScoreRecord(
+            payload.username || activeUsername,
+            payload.score,
+            payload.coins,
+            payload.character || 'External Game'
+          );
+          showFeedback(
+            `Imported score (${Number(payload.score).toLocaleString()} pts) from URL parameters for "${payload.username || activeUsername}".`
+          );
+        }
+
+        renderHistoryDashboard();
+      }
+
+      function showEntryGate() {
+        activeUsername = null;
+        clearAuthError();
+        portalShellEl.classList.remove('unlocked');
+        gateEl.classList.add('active');
+      }
+
+      function handleAuthSubmit(e) {
+        e.preventDefault();
+        clearAuthError();
+
+        const rawUser = gateUsernameInput.value.trim();
+        if (!rawUser) {
+          showAuthError('Please enter a username to start.');
+          return;
+        }
+
+        completeAuthentication(rawUser);
+        showFeedback(`Welcome, "${activeUsername}". Your connected score portal is ready.`);
+      }
+
+      /* =========================================================
+         EXTERNAL GAME LINK & BRIDGE (postMessage, URL, STORAGE)
+      ========================================================= */
+      function loadSavedGameUrl() {
+        try {
+          const savedUrl = localStorage.getItem(GAME_URL_KEY);
+          if (savedUrl && externalGameUrlInput) {
+            externalGameUrlInput.value = savedUrl;
+          }
+        } catch (err) {
+          // Ignore storage read errors
+        }
+      }
+
+      function saveExternalGameUrl() {
+        const val = (externalGameUrlInput.value || '').trim();
+        if (val) {
+          localStorage.setItem(GAME_URL_KEY, val);
+          showFeedback('Connected game URL saved.');
+        } else {
+          localStorage.removeItem(GAME_URL_KEY);
+          showFeedback('Connected game URL cleared.');
+        }
+      }
+
+      function launchConnectedGame() {
+        const baseUrl = (externalGameUrlInput.value || '').trim();
+        if (!baseUrl) {
+          showFeedback('Enter an external game URL first to open it in a new tab.');
+          return;
+        }
+        try {
+          const parsedUrl = new URL(baseUrl);
+          if (activeUsername) {
+            parsedUrl.searchParams.set('user', activeUsername);
+          }
+          window.open(parsedUrl.toString(), '_blank', 'noopener,noreferrer');
+          headerBridgeStatusEl.textContent = 'Launched';
+          bridgeDetailTextEl.textContent = `Opened ${parsedUrl.origin} in external window • Listening for postMessage & storage updates`;
+        } catch (err) {
+          showFeedback('Please enter a valid http:// or https:// game URL.');
+        }
+      }
+
+      function handleIncomingGameMessage(event) {
+        const data = event && event.data;
+        if (!data || typeof data !== 'object') return;
+
+        const isScoreEvent =
+          data.type === 'GAME_SCORE' ||
+          data.type === 'SUBWAY_RUNNER_SCORE' ||
+          data.type === 'SCORE_UPDATE' ||
+          typeof data.score === 'number';
+
+        if (!isScoreEvent) return;
+
+        const incomingUser =
+          (typeof data.username === 'string' && data.username.trim()) ||
+          (typeof data.user === 'string' && data.user.trim()) ||
+          activeUsername ||
+          'Guest';
+        const incomingScore = Number(data.score);
+        const incomingCoins = Number(data.coins || 0);
+        const incomingChar =
+          (typeof data.character === 'string' && data.character.trim()) ||
+          (typeof data.source === 'string' && data.source.trim()) ||
+          'External Game';
+
+        if (!Number.isFinite(incomingScore)) return;
+
+        headerBridgeStatusEl.textContent = 'Connected';
+        bridgeDetailTextEl.textContent = `Received live score (${Math.floor(incomingScore).toLocaleString()} pts) from ${incomingUser}`;
+
+        if (!activeUsername) {
+          pendingUrlScorePayload = {
+            username: incomingUser,
+            score: incomingScore,
+            coins: incomingCoins,
+            character: incomingChar
+          };
+          return;
+        }
+
+        addScoreRecord(incomingUser, incomingScore, incomingCoins, incomingChar);
+      }
+
+      function consumeQueryParamsIfPresent() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const qUser = (params.get('user') || params.get('username') || '').trim();
+          const qScoreRaw = params.get('score');
+          const qCoinsRaw = params.get('coins');
+          const qChar = (params.get('character') || 'External Game').trim();
+
+          if (qUser && !gateUsernameInput.value.trim()) {
+            gateUsernameInput.value = qUser;
+          }
+
+          if (qScoreRaw !== null && qScoreRaw.trim() !== '') {
+            const parsedScore = Number(qScoreRaw);
+            const parsedCoins = qCoinsRaw !== null ? Number(qCoinsRaw) : 0;
+            if (Number.isFinite(parsedScore)) {
+              pendingUrlScorePayload = {
+                username: qUser || activeUsername || 'Guest',
+                score: parsedScore,
+                coins: Number.isFinite(parsedCoins) ? parsedCoins : 0,
+                character: qChar || 'External Game'
+              };
+            }
+          }
+
+          if (qUser || qScoreRaw !== null) {
+            const cleanUrl = window.location.pathname + window.location.hash;
+            window.history.replaceState({}, document.title, cleanUrl);
+          }
+        } catch (err) {
+          // Ignore URL parameter parsing issues
+        }
+      }
+
+      /* =========================================================
+         HISTORY RECORDS STORAGE & NORMALIZATION
+      ========================================================= */
+      function normalizeRecord(raw, fallbackIndex) {
+        if (!raw || typeof raw !== 'object') return null;
+        const username = typeof raw.username === 'string' && raw.username.trim()
+          ? raw.username.trim()
+          : 'Anonymous';
+        const scoreNum = Number(raw.score);
+        const coinsNum = Number(raw.coins);
+        const character = typeof raw.character === 'string' && raw.character.trim()
+          ? raw.character.trim()
+          : 'External Game';
+        const tsNum = typeof raw.timestamp === 'number' && Number.isFinite(raw.timestamp)
+          ? raw.timestamp
+          : (Date.parse(raw.timestamp) || Date.now() - (fallbackIndex || 0) * 60000);
+
+        return {
+          id: typeof raw.id === 'string' && raw.id ? raw.id : ('rec_' + tsNum + '_' + Math.random().toString(36).slice(2, 8)),
+          username: username,
+          score: Number.isFinite(scoreNum) ? Math.max(0, Math.floor(scoreNum)) : 0,
+          coins: Number.isFinite(coinsNum) ? Math.max(0, Math.floor(coinsNum)) : 0,
+          character: character,
+          timestamp: tsNum
+        };
+      }
+
+      function readHistoryRecords() {
+        try {
+          const raw = localStorage.getItem(HISTORY_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed
+            .map((item, idx) => normalizeRecord(item, idx))
+            .filter(Boolean);
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function writeHistoryRecords(records) {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(records));
+      }
+
+      function syncFromLocalStorage() {
+        const current = readHistoryRecords();
+        const existingIds = new Set(current.map((r) => r.id));
+        const existingSignatures = new Set(
+          current.map((r) => `${r.username.toLowerCase()}|${r.score}|${r.coins}|${r.character}|${r.timestamp}`)
+        );
+
+        let importedCount = 0;
+        const candidateKeys = [HISTORY_KEY, LEGACY_HISTORY_KEY];
+
+        candidateKeys.forEach((storageKey) => {
+          try {
+            const raw = localStorage.getItem(storageKey);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return;
+
+            parsed.forEach((item, idx) => {
+              const norm = normalizeRecord(item, idx);
+              if (!norm) return;
+              const sig = `${norm.username.toLowerCase()}|${norm.score}|${norm.coins}|${norm.character}|${norm.timestamp}`;
+              if (!existingIds.has(norm.id) && !existingSignatures.has(sig)) {
+                existingIds.add(norm.id);
+                existingSignatures.add(sig);
+                current.push(norm);
+                importedCount += 1;
+              }
+            });
+          } catch (err) {
+            // Ignore malformed storage entries during sync
+          }
+        });
+
+        writeHistoryRecords(current);
+        renderHistoryDashboard();
+
+        if (importedCount > 0) {
+          showFeedback(`Synced ${importedCount} record(s) from localStorage.`);
+        } else {
+          showFeedback(`localStorage synced (${current.length} total record(s) available).`);
+        }
+      }
+
+      function addScoreRecord(username, scoreVal, coinsVal, characterVal) {
+        const cleanUser = String(username || '').trim();
+        if (!cleanUser) return;
+
+        const record = normalizeRecord({
+          username: cleanUser,
+          score: Number(scoreVal),
+          coins: Number(coinsVal),
+          character: characterVal || 'External Game',
+          timestamp: Date.now()
+        }, 0);
+
+        const records = readHistoryRecords();
+        records.unshift(record);
+        writeHistoryRecords(records);
+        renderHistoryDashboard();
+        showFeedback(`Logged ${record.score.toLocaleString()} pts for "${record.username}".`);
+      }
+
+      /* =========================================================
+         METRICS & TABLE RENDERING
+      ========================================================= */
+      function formatTimestamp(ts) {
+        const d = new Date(ts);
+        if (!Number.isFinite(d.getTime())) return '—';
+        return d.toLocaleString(undefined, {
+          year: 'numeric',
+          month: 'short',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+      }
+
+      function renderMetrics(allRecords) {
+        const totalRuns = allRecords.length;
+        let highScore = 0;
+        let highHolder = '—';
+        let totalCoins = 0;
+        let totalScoreSum = 0;
+        const uniqueUserSet = new Set();
+
+        allRecords.forEach((rec) => {
+          totalCoins += rec.coins;
+          totalScoreSum += rec.score;
+          if (rec.username) {
+            uniqueUserSet.add(rec.username.toLowerCase());
+          }
+          if (rec.score >= highScore && totalRuns > 0) {
+            highScore = rec.score;
+            highHolder = rec.username;
+          }
+        });
+
+        const avgScore = totalRuns > 0 ? Math.round(totalScoreSum / totalRuns) : 0;
+
+        metricTotalRunsEl.textContent = totalRuns.toLocaleString();
+        metricHighScoreEl.textContent = highScore.toLocaleString();
+        metricHighHolderEl.textContent = totalRuns > 0 ? `Leader: ${highHolder}` : 'Leader: —';
+        metricTotalCoinsEl.textContent = totalCoins.toLocaleString();
+        metricAvgScoreEl.textContent = avgScore.toLocaleString();
+        metricUniqueUsersEl.textContent = `${uniqueUserSet.size.toLocaleString()} unique usernames`;
+      }
+
+      function getFilteredAndSortedRecords(allRecords) {
+        const query = (searchInputEl.value || '').trim().toLowerCase();
+        const sortMode = sortSelectEl.value;
+
+        const filtered = allRecords.filter((rec) => {
+          if (!query) return true;
+          return (
+            rec.username.toLowerCase().includes(query) ||
+            rec.character.toLowerCase().includes(query)
+          );
+        });
+
+        filtered.sort((a, b) => {
+          if (sortMode === 'score_desc') {
+            return b.score - a.score || b.timestamp - a.timestamp;
+          }
+          if (sortMode === 'score_asc') {
+            return a.score - b.score || b.timestamp - a.timestamp;
+          }
+          if (sortMode === 'coins_desc') {
+            return b.coins - a.coins || b.timestamp - a.timestamp;
+          }
+          if (sortMode === 'username_asc') {
+            return a.username.localeCompare(b.username, undefined, { sensitivity: 'base' }) || (b.timestamp - a.timestamp);
+          }
+          if (sortMode === 'recent_asc') {
+            return a.timestamp - b.timestamp;
+          }
+          return b.timestamp - a.timestamp;
+        });
+
+        return filtered;
+      }
+
+      function renderHistoryTable(rows) {
+        historyTbodyEl.innerHTML = '';
+
+        if (!rows.length) {
+          historyEmptyEl.style.display = 'block';
+          return;
+        }
+
+        historyEmptyEl.style.display = 'none';
+
+        rows.forEach((row, index) => {
+          const tr = document.createElement('tr');
+
+          const tdIndex = document.createElement('td');
+          tdIndex.className = 'mono';
+          tdIndex.textContent = String(index + 1);
+
+          const tdUser = document.createElement('td');
+          tdUser.className = 'user-cell';
+          tdUser.textContent = row.username;
+
+          const tdScore = document.createElement('td');
+          const scoreSpan = document.createElement('span');
+          scoreSpan.className = 'score-pill mono';
+          scoreSpan.textContent = row.score.toLocaleString();
+          tdScore.appendChild(scoreSpan);
+
+          const tdCoins = document.createElement('td');
+          tdCoins.className = 'mono';
+          tdCoins.textContent = row.coins.toLocaleString();
+
+          const tdChar = document.createElement('td');
+          const charSpan = document.createElement('span');
+          charSpan.className = 'char-badge';
+          charSpan.textContent = row.character;
+          tdChar.appendChild(charSpan);
+
+          const tdTime = document.createElement('td');
+          tdTime.className = 'mono';
+          tdTime.textContent = formatTimestamp(row.timestamp);
+
+          tr.append(tdIndex, tdUser, tdScore, tdCoins, tdChar, tdTime);
+          historyTbodyEl.appendChild(tr);
+        });
+      }
+
+      function renderHistoryDashboard() {
+        const allRecords = readHistoryRecords();
+        renderMetrics(allRecords);
+        const visibleRows = getFilteredAndSortedRecords(allRecords);
+        renderHistoryTable(visibleRows);
+      }
+
+      /* =========================================================
+         EVENT LISTENERS
+      ========================================================= */
+      gateAuthFormEl.addEventListener('submit', handleAuthSubmit);
+
+      saveGameUrlBtn.addEventListener('click', saveExternalGameUrl);
+      launchGameBtn.addEventListener('click', launchConnectedGame);
+
+      dismissFeedbackBtn.addEventListener('click', hideFeedback);
+
+      manualFormEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!activeUsername) {
+          showEntryGate();
+          return;
+        }
+        const username = entryUsernameInput.value.trim() || activeUsername;
+        const scoreVal = Number(entryScoreInput.value);
+        const coinsVal = Number(entryCoinsInput.value);
+        const characterVal = entryCharacterSelect.value;
+
+        addScoreRecord(username, scoreVal, coinsVal, characterVal);
+      });
+
+      logSampleTestBtn.addEventListener('click', () => {
+        if (!activeUsername) {
+          showEntryGate();
+          return;
+        }
+        const targetUser = entryUsernameInput.value.trim() || activeUsername;
+        const sampleScore = Math.floor(400 + Math.random() * 4600);
+        const sampleCoins = Math.floor(10 + Math.random() * 140);
+        const chars = ['Jake', 'Fresh', 'Tricky', 'Spike', 'External Game'];
+        const sampleChar = chars[Math.floor(Math.random() * chars.length)];
+
+        addScoreRecord(targetUser, sampleScore, sampleCoins, sampleChar);
+      });
+
+      syncStorageBtn.addEventListener('click', () => {
+        if (!activeUsername) {
+          showEntryGate();
+          return;
+        }
+        syncFromLocalStorage();
+      });
+
+      searchInputEl.addEventListener('input', renderHistoryDashboard);
+      sortSelectEl.addEventListener('change', renderHistoryDashboard);
+
+      // Clear History Confirmation Modal Controls
+      openClearModalBtn.addEventListener('click', () => {
+        clearModalEl.classList.add('open');
+      });
+
+      cancelClearBtn.addEventListener('click', () => {
+        clearModalEl.classList.remove('open');
+      });
+
+      clearModalEl.addEventListener('click', (e) => {
+        if (e.target === clearModalEl) {
+          clearModalEl.classList.remove('open');
+        }
+      });
+
+      confirmClearBtn.addEventListener('click', () => {
+        localStorage.removeItem(HISTORY_KEY);
+        clearModalEl.classList.remove('open');
+        renderHistoryDashboard();
+        showFeedback('All history records cleared from localStorage.');
+      });
+
+      window.addEventListener('message', handleIncomingGameMessage);
+
+      // Keep history synchronized across browser tabs
+      window.addEventListener('storage', (e) => {
+        if (e.key === HISTORY_KEY || e.key === LEGACY_HISTORY_KEY) {
+          if (activeUsername) {
+            renderHistoryDashboard();
+          }
+        }
+      });
+
+      /* =========================================================
+         INITIALIZATION ON LOAD
+      ========================================================= */
+      function initPortal() {
+        loadSavedGameUrl();
+        consumeQueryParamsIfPresent();
+
+        const savedUser = readActiveUser();
+        const accounts = readAccounts();
+
+        if (savedUser) {
+          const matchedAccount = accounts[savedUser.toLowerCase()];
+          completeAuthentication((matchedAccount && matchedAccount.username) || savedUser);
+        } else {
+          showEntryGate();
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', initPortal);
+    })();
+  </script>
+</body>
+</html>
